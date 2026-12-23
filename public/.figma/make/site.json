@@ -1,0 +1,18 @@
+{
+  "description": "Paşa Künefe Turc : künefe, baklava, katmar et thé turc à Koléa et Tipaza. Entrez dans notre café turc virtuel et découvrez le menu avec les prix officiels.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  },
+  "title": "Paşa Künefe Turc — Künefe & desserts turcs · Koléa · Tipaza",
+  "language": "ar",
+  "icons": {
+    "icon": "/logo.jpg"
+  },
+  "openGraph": {
+    "image": "/images/kunefe-klasik-kunefe.webp"
+  }
+}
