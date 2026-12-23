@@ -220,9 +220,10 @@ class AudioEngine {
     if (!this.ctx || this.state.playing) return
     this.emit({ playing: true })
     // A licensed studio recording can be dropped in at /audio/music.mp3 and will be preferred.
-    fetch('/audio/music.mp3', { method: 'HEAD' })
+    const musicUrl = `${import.meta.env.BASE_URL}audio/music.mp3`
+    fetch(musicUrl, { method: 'HEAD' })
       .then((r) => {
-        if (r.ok && (r.headers.get('content-type') ?? '').startsWith('audio')) this.playTrack('/audio/music.mp3')
+        if (r.ok && (r.headers.get('content-type') ?? '').startsWith('audio')) this.playTrack(musicUrl)
         else this.playScore()
       })
       .catch(() => this.playScore())

@@ -4,7 +4,7 @@ import { audio, type AudioState } from '../lib/audio'
 import { useI18n, type Lang } from '../i18n'
 
 export function Logo({ className = 'size-11' }: { className?: string }) {
-  return <img src="/images/logo.webp" alt="Paşa Künefe Turc" width={88} height={88} className={`rounded-full bg-white object-cover ring-1 ring-black/10 ${className}`} />
+  return <img src={`${import.meta.env.BASE_URL}images/logo.webp`} alt="Paşa Künefe Turc" width={88} height={88} className={`rounded-full bg-white object-cover ring-1 ring-black/10 ${className}`} />
 }
 
 export function useAudioState() {

@@ -44,7 +44,8 @@ export default function Intro({ onFinish }: { onFinish: (to: 'menu' | 'top') => 
   const teaPan = Math.max(-maxPan, Math.min(maxPan, (0.5 - TEA.x / 100) * frameW))
 
   useEffect(() => {
-    ;[...['door', 'interior', 'table'].map((n) => `/cinema/${n}.webp`), '/cinema/door-left.webp', '/cinema/door-right.webp', '/images/plate-klasik.webp'].forEach((src) => {
+    const b = import.meta.env.BASE_URL
+    ;[...['door', 'interior', 'table'].map((n) => `${b}cinema/${n}.webp`), `${b}cinema/door-left.webp`, `${b}cinema/door-right.webp`, `${b}images/plate-klasik.webp`].forEach((src) => {
       const i = new Image()
       i.src = src
     })
@@ -102,7 +103,7 @@ export default function Intro({ onFinish }: { onFinish: (to: 'menu' | 'top') => 
       {/* INTERIOR — revealed behind the doors */}
       <Cover style={{ transformOrigin: '50% 55%' }}>
         <motion.img
-          src="/cinema/interior.webp"
+          src={`${import.meta.env.BASE_URL}cinema/interior.webp`}
           alt=""
           className="absolute inset-0 size-full object-cover"
           initial={{ scale: 1.12 }}
@@ -124,7 +125,7 @@ export default function Intro({ onFinish }: { onFinish: (to: 'menu' | 'top') => 
                 transition={{ duration: stage === 'tea' ? 1.3 : 1.1, ease: EASE }}
                 style={{ transformOrigin: stage === 'tea' ? `${TEA.x}% ${TEA.y}%` : '50% 60%' }}
               >
-                <img src="/cinema/table.webp" alt="" className="absolute inset-0 size-full object-cover" />
+                <img src={`${import.meta.env.BASE_URL}cinema/table.webp`} alt="" className="absolute inset-0 size-full object-cover" />
                 {/* steam above the tea */}
                 <div className="pointer-events-none absolute flex gap-[0.6%]" style={{ left: `${TEA.x - 1.2}%`, top: `${TEA.y - 15}%`, width: '3%' }} aria-hidden>
                   {[0, 1, 2].map((i) => (
@@ -146,7 +147,7 @@ export default function Intro({ onFinish }: { onFinish: (to: 'menu' | 'top') => 
                       <div className="absolute inset-0 translate-y-[6%] rounded-[50%] bg-[#6d3f1f]" />
                       <div className="absolute inset-0 rounded-[50%] bg-[radial-gradient(ellipse_at_40%_35%,#f3c08a_0%,#c88352_45%,#8a5230_100%)] shadow-[inset_0_0_0_3px_rgba(255,220,170,0.45)]" />
                       <div className="absolute inset-[7%] translate-y-[5%] rounded-[50%] bg-[#7a4316]" />
-                      <img src="/images/plate-klasik.webp" alt="Klasik Künefe — Paşa Künefe Turc" className="absolute inset-[7%] size-[86%] rounded-[50%] object-fill" style={{ filter: 'saturate(1.08) contrast(1.04) brightness(0.98)' }} />
+                      <img src={`${import.meta.env.BASE_URL}images/plate-klasik.webp`} alt="Klasik Künefe — Paşa Künefe Turc" className="absolute inset-[7%] size-[86%] rounded-[50%] object-fill" style={{ filter: 'saturate(1.08) contrast(1.04) brightness(0.98)' }} />
                       <div className="pointer-events-none absolute inset-[7%] rounded-[50%] bg-[radial-gradient(ellipse_at_35%_25%,rgba(255,214,150,0.45),transparent_55%),radial-gradient(ellipse_at_70%_90%,rgba(60,25,5,0.35),transparent_60%)] mix-blend-soft-light" />
                       <motion.div className="pointer-events-none absolute inset-[-20%] rounded-[50%] bg-[radial-gradient(ellipse,rgba(255,196,110,0.55),transparent_60%)] mix-blend-screen" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.35] }} transition={{ duration: 1.6, delay: 0.6 }} />
                       {Array.from({ length: 14 }).map((_, i) => (
@@ -178,7 +179,7 @@ export default function Intro({ onFinish }: { onFinish: (to: 'menu' | 'top') => 
             <Cover style={{ transformStyle: 'preserve-3d' }}>
               <motion.div className="absolute inset-0 [transform-style:preserve-3d]" animate={{ scale: stage === 'open' ? 1.35 : 1 }} transition={{ duration: 1.4, ease: [0.45, 0, 0.2, 1] }}>
                 <motion.img
-                  src="/cinema/door-left.webp"
+                  src={`${import.meta.env.BASE_URL}cinema/door-left.webp`}
                   alt=""
                   className="absolute inset-y-0 left-0 h-full w-1/2 object-cover shadow-[20px_0_40px_rgba(0,0,0,0.5)]"
                   style={{ transformOrigin: '0% 50%' }}
@@ -186,7 +187,7 @@ export default function Intro({ onFinish }: { onFinish: (to: 'menu' | 'top') => 
                   transition={{ duration: 1.3, ease: [0.5, 0, 0.2, 1] }}
                 />
                 <motion.img
-                  src="/cinema/door-right.webp"
+                  src={`${import.meta.env.BASE_URL}cinema/door-right.webp`}
                   alt=""
                   className="absolute inset-y-0 right-0 h-full w-1/2 object-cover shadow-[-20px_0_40px_rgba(0,0,0,0.5)]"
                   style={{ transformOrigin: '100% 50%' }}
@@ -292,7 +293,7 @@ export default function Intro({ onFinish }: { onFinish: (to: 'menu' | 'top') => 
                 <span className="absolute inset-0 rounded-lg bg-[#13312f] shadow-[0_30px_40px_rgba(0,0,0,0.55)]" />
                 <span className="absolute inset-[3%] flex flex-col items-center justify-center rounded-md border-2 border-saffron/70 bg-[linear-gradient(160deg,#1e4744,#123230)] text-cream">
                   <span className="absolute inset-[5%] rounded border border-saffron/40" />
-                  <img src="/images/logo.webp" alt="" className="size-[38%] rounded-full ring-2 ring-saffron/70" />
+                  <img src={`${import.meta.env.BASE_URL}images/logo.webp`} alt="" className="size-[38%] rounded-full ring-2 ring-saffron/70" />
                   <span className="mt-3 font-display text-[clamp(1rem,2.4vw,1.6rem)] font-semibold tracking-[0.25em] text-saffron">MENÜ</span>
                   <span className="mt-1 font-display text-xs text-cream/80 italic">Paşa Künefe Turc</span>
                 </span>

@@ -18,7 +18,7 @@ export type Product = {
   campaign?: 'golden' | 'pistachio' | 'velvet' | 'chocolate' | 'pasha'
 }
 
-const img = (name: string) => `/images/${name}.webp`
+const img = (name: string) => `${import.meta.env.BASE_URL}images/${name}.webp`
 const sizes = (a: number | null, b: number | null, c: number | null): Price[] => [
   { size: 'p1', amount: a },
   { size: 'p2', amount: b },

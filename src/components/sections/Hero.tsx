@@ -96,14 +96,14 @@ export default function Hero() {
             <div className="absolute inset-[7%] rounded-full bg-[repeating-conic-gradient(from_0deg,rgba(80,40,15,0.18)_0deg_4deg,transparent_4deg_22.5deg)]" />
             {/* the real künefe */}
             <div className="absolute inset-[12%] rounded-full shadow-[0_18px_30px_rgba(60,30,10,0.45)] [transform:translateZ(18px)]">
-              <img src="/images/plate-klasik.webp" alt="Klasik Künefe — Paşa Künefe Turc" className="animate-spin-slow size-full rounded-full object-cover" />
+              <img src={`${import.meta.env.BASE_URL}images/plate-klasik.webp`} alt="Klasik Künefe — Paşa Künefe Turc" className="animate-spin-slow size-full rounded-full object-cover" />
               <div className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_30%,rgba(255,240,200,0.35),transparent_45%)]" />
             </div>
           </motion.div>
           {/* tea card */}
           <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.1, duration: 0.8 }} className="absolute end-0 bottom-[8%] z-30 flex items-center gap-3 rounded-2xl bg-cream/95 p-2.5 pe-4 shadow-xl ring-1 ring-copper/20 backdrop-blur">
             <div className="relative">
-              <img src="/images/boissons-chaudes-cay.webp" alt="Çay" className="size-14 rounded-xl object-cover" loading="lazy" />
+              <img src={`${import.meta.env.BASE_URL}images/boissons-chaudes-cay.webp`} alt="Çay" className="size-14 rounded-xl object-cover" loading="lazy" />
               <span className="absolute -top-3 start-5 h-4 w-1 rounded-full bg-white/80 blur-[2px] [animation:steam_2.4s_ease-out_infinite]" />
             </div>
             <div>

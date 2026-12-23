@@ -16,7 +16,7 @@ export default function About() {
         <motion.figure style={{ y }} className="relative mx-auto w-full max-w-md">
           <div className="absolute -inset-4 border border-copper/40 clip-arch" />
           <div className="aspect-[4/5] overflow-hidden clip-arch">
-            <motion.img style={{ scale: s }} src="/images/hero.webp" alt={t.about.photo} loading="lazy" className="size-full object-cover" />
+            <motion.img style={{ scale: s }} src={`${import.meta.env.BASE_URL}images/hero.webp`} alt={t.about.photo} loading="lazy" className="size-full object-cover" />
           </div>
           <figcaption className="mt-4 text-center font-display text-sm text-cocoa/70 italic">{t.about.photo}</figcaption>
         </motion.figure>

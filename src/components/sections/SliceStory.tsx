@@ -28,7 +28,7 @@ function Wedge({ i, p }: { i: number; p: MotionValue<number> }) {
   return (
     <motion.div className="absolute inset-0 [transform-style:preserve-3d]" style={{ x, y, z: lift, rotateZ: spin }}>
       <div className="absolute inset-0 drop-shadow-[0_20px_18px_rgba(40,20,8,0.45)]" style={{ clipPath: wedgePath(i) }}>
-        <img src="/images/plate-klasik.webp" alt="" className="size-full object-cover" draggable={false} />
+        <img src={`${import.meta.env.BASE_URL}images/plate-klasik.webp`} alt="" className="size-full object-cover" draggable={false} />
       </div>
     </motion.div>
   )
@@ -83,7 +83,7 @@ export default function SliceStory() {
               style={{ opacity: cardOpacity, y: cardY }}
               className="absolute end-[-2%] bottom-[2%] z-30 flex w-56 items-center gap-3 rounded-2xl bg-cream p-2.5 text-start text-ink shadow-2xl sm:end-[-8%]"
             >
-              <img src="/images/tranches-tranches-kunefe-pistache.webp" alt="" className="size-16 rounded-xl object-cover" loading="lazy" />
+              <img src={`${import.meta.env.BASE_URL}images/tranches-tranches-kunefe-pistache.webp`} alt="" className="size-16 rounded-xl object-cover" loading="lazy" />
               <span>
                 <span className="block text-[10px] tracking-[0.18em] text-copper uppercase">A Perfect Slice</span>
                 <span className="block font-display text-lg leading-tight font-semibold italic">Dilim Künefe</span>
