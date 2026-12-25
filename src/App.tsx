@@ -19,6 +19,7 @@ import { APPROVED_CHARACTERS, CHARACTER_MAP } from './game/characters'
 import CharacterSelect from './game/components/CharacterSelect'
 import ChatPanel from './game/components/ChatPanel'
 import GameBoard2D from './game/components/GameBoard2D'
+import HeroAvatar from './game/components/HeroAvatar'
 import {
   AuctionModal,
   EmpireModal,
@@ -356,12 +357,7 @@ export default function App() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               {APPROVED_CHARACTERS.map((ch) => (
                 <div key={ch.id} className="luxury-card flex flex-col items-center rounded-xl p-3">
-                  <span
-                    className="mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-gold/60 text-sm font-bold text-white"
-                    style={{ backgroundColor: ch.primaryColor }}
-                  >
-                    {ch.name.charAt(0)}
-                  </span>
+                  <HeroAvatar characterId={ch.id} size={48} className="mb-2 ring-2 ring-gold/50" />
                   <div className="text-xs font-bold text-ivory">{lang === 'ar' ? ch.nameAr : ch.name}</div>
                   <div className="text-[10px] text-ivory-muted">{ch.franchise}</div>
                 </div>
@@ -383,11 +379,11 @@ export default function App() {
         />
       )}
 
-      {/* SCREEN 3: LIVE HYBRID 2D + 3D GAME BOARD */}
+      {/* SCREEN 3: LIVE HYBRID 2D + 3D GAME BOARD (Expanded Board Focus) */}
       {screen === 'game' && gameState && activePlayer && (
-        <main className="mx-auto grid max-w-[1440px] gap-4 px-3 py-4 sm:px-5 lg:grid-cols-12">
+        <main className="mx-auto grid max-w-[1560px] gap-4 px-3 py-4 sm:px-5 lg:grid-cols-12">
           {/* Left Panel: Players Standings & Turn Actions */}
-          <aside className="flex flex-col gap-3 lg:col-span-3">
+          <aside className="flex flex-col gap-3 lg:col-span-2">
             <div className="luxury-card rounded-2xl p-3.5">
               <div className="mb-3 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gold-light">
                 <span>{t.playersCount}</span>
@@ -409,12 +405,7 @@ export default function App() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-gold/60 text-xs font-bold text-white"
-                            style={{ backgroundColor: ch.primaryColor }}
-                          >
-                            {ch.name.charAt(0)}
-                          </span>
+                          <HeroAvatar characterId={p.characterId} size={32} className="ring-1 ring-gold/60" />
                           <div>
                             <div className="flex items-center gap-1.5 text-xs font-bold text-ivory">
                               <span>{p.name}</span>
@@ -505,8 +496,8 @@ export default function App() {
             <p className="px-1 text-[11px] text-ivory-muted">{t.freeHint}</p>
           </aside>
 
-          {/* Center: Hybrid 2D + 3D 40-Space Board */}
-          <section className="flex flex-col items-center lg:col-span-6">
+          {/* Center: Larger, Simpler Hybrid 2D + 3D 40-Space Board */}
+          <section className="flex flex-col items-center lg:col-span-8">
             <GameBoard2D
               state={gameState}
               lang={lang}
@@ -519,7 +510,7 @@ export default function App() {
           </section>
 
           {/* Right Panel: Activity Log & Realtime Text Chat */}
-          <aside className="flex flex-col gap-3 lg:col-span-3">
+          <aside className="flex flex-col gap-3 lg:col-span-2">
             <div className="luxury-card flex h-[280px] flex-col rounded-2xl p-3">
               <div className="mb-2 flex items-center gap-2 border-b border-gold/15 pb-2 text-xs font-bold text-gold-light">
                 <ScrollText className="h-4 w-4" />
