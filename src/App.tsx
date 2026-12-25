@@ -61,7 +61,7 @@ export default function App() {
   const [lobbyMode, setLobbyMode] = useState<'local' | 'ai' | 'online'>('ai')
   const [urlRoomCode] = useState<string | null>(() => getRoomCodeFromUrl())
   const [urlInviteKey] = useState<string | null>(() => getInviteKeyFromUrl())
-  const [roomSecretKey, setRoomSecretKey] = useState<string | null>(() => getInviteKeyFromUrl())
+  const [isRoomHost, setIsRoomHost] = useState<boolean>(() => !getRoomCodeFromUrl())
   const [gameState, setGameState] = useState<GameState | null>(null)
   const [selectedSpaceId, setSelectedSpaceId] = useState<number | null>(null)
   const [showEmpire, setShowEmpire] = useState(false)
@@ -105,6 +105,9 @@ export default function App() {
           ch.broadcastState(gameStateRef.current)
         }
       },
+      undefined,
+      undefined,
+      isRoomHost,
     )
     channelRef.current = ch
     if (!gameStateRef.current) {
@@ -114,7 +117,7 @@ export default function App() {
       ch.close()
       channelRef.current = null
     }
-  }, [activeRoomCode])
+  }, [activeRoomCode, isRoomHost])
 
   const commitState = (next: GameState) => {
     setGameState(next)
@@ -133,7 +136,7 @@ export default function App() {
     const initial = createInitialGameState(setups, mode, roomCode, {
       allowDuplicateCharacters: allowDup,
     })
-    setRoomSecretKey(secretKey ?? null)
+    setIsRoomHost(true)
     syncUrlRoomCode(roomCode, secretKey ?? null)
     setGameState(initial)
     if (roomCode && channelRef.current) {

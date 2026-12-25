@@ -1,15 +1,14 @@
 import type { CharacterId, ChatMessage, GameState } from './types'
 
 /**
- * SUPABASE-READY PRIVATE INVITE-ONLY MULTIPLAYER & CHAT ADAPTER
+ * PRIVATE INVITE-ONLY REALTIME MULTIPLAYER & CHAT ADAPTER
  *
- * Every online room has:
- *   - A unique room code: e.g. CITY-A7K2
- *   - A private secret invite key: e.g. 9F3X8Q2M
- *   - Full invite link: ?room=CITY-A7K2&key=9F3X8Q2M
+ * Dual-transport architecture (zero accounts / zero setup required):
+ *  1. PeerJS (WebRTC over public PeerServer) -> REAL cross-device internet rooms
+ *     connecting phones, PCs, and different browsers via ?room=CITY-XXXX&key=YYYY.
+ *  2. BroadcastChannel -> instant local fallback across tabs on the same browser.
  *
- * Guests without the matching secret key cannot join a locked/private room.
- * Hosts receive a live join notification whenever an invited friend enters.
+ * Also remains Supabase-ready when VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY are added.
  */
 
 export function hasSupabaseConfig(): boolean {
@@ -135,6 +134,45 @@ export async function copyTextSafely(text: string): Promise<boolean> {
   }
 }
 
+/* -------------------------------------------------------------------------- */
+/* Lightweight Runtime Loader for PeerJS (zero lockfile risk on GitHub Pages) */
+/* -------------------------------------------------------------------------- */
+type PeerConn = {
+  open: boolean
+  send: (data: unknown) => void
+  on: (event: string, cb: (arg?: unknown) => void) => void
+  close: () => void
+}
+type PeerInstance = {
+  on: (event: string, cb: (arg?: unknown) => void) => void
+  connect: (id: string, opts?: { reliable?: boolean }) => PeerConn
+  destroy: () => void
+}
+type PeerCtor = new (id?: string, opts?: Record<string, unknown>) => PeerInstance
+
+declare global {
+  interface Window {
+    Peer?: PeerCtor
+  }
+}
+
+let peerLoadPromise: Promise<PeerCtor | null> | null = null
+function loadPeerJS(): Promise<PeerCtor | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null)
+  if (window.Peer) return Promise.resolve(window.Peer)
+  if (peerLoadPromise) return peerLoadPromise
+
+  peerLoadPromise = new Promise((resolve) => {
+    const script = document.createElement('script')
+    script.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
+    script.async = true
+    script.onload = () => resolve(window.Peer ?? null)
+    script.onerror = () => resolve(null)
+    document.head.appendChild(script)
+  })
+  return peerLoadPromise
+}
+
 export interface JoinRequestPayload {
   guestId: string
   guestName: string
@@ -158,11 +196,18 @@ type ChannelPacket =
 
 export class RoomChannel {
   private bc: BroadcastChannel | null = null
+  private peer: PeerInstance | null = null
+  private hostConn: PeerConn | null = null
+  private guestConns: PeerConn[] = []
+  private pendingPackets: ChannelPacket[] = []
+  private disposed = false
+
   private onChat: (msg: ChatMessage) => void
   private onState?: (state: GameState) => void
   private onSyncRequest?: () => void
   private onJoinRequest?: (req: JoinRequestPayload) => void
   private onJoinResponse?: (res: JoinResponsePayload) => void
+  private onStatus?: (status: 'connecting' | 'live' | 'local') => void
 
   constructor(
     public roomCode: string,
@@ -171,6 +216,8 @@ export class RoomChannel {
     onSyncRequest?: () => void,
     onJoinRequest?: (req: JoinRequestPayload) => void,
     onJoinResponse?: (res: JoinResponsePayload) => void,
+    private isHost = true,
+    onStatus?: (status: 'connecting' | 'live' | 'local') => void,
   ) {
     const clean = normalizeRoomCode(roomCode)
     this.roomCode = clean
@@ -179,41 +226,155 @@ export class RoomChannel {
     this.onSyncRequest = onSyncRequest
     this.onJoinRequest = onJoinRequest
     this.onJoinResponse = onJoinResponse
+    this.onStatus = onStatus
+
+    // 1. Always open instant same-browser BroadcastChannel
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window && clean) {
       this.bc = new BroadcastChannel(`superhero-city:${clean}`)
       this.bc.onmessage = (ev: MessageEvent<ChannelPacket>) => {
-        if (!ev.data) return
-        if (ev.data.type === 'chat') this.onChat(ev.data.payload)
-        if (ev.data.type === 'state' && this.onState) this.onState(ev.data.payload)
-        if (ev.data.type === 'sync-request' && this.onSyncRequest) this.onSyncRequest()
-        if (ev.data.type === 'join-request' && this.onJoinRequest) this.onJoinRequest(ev.data.payload)
-        if (ev.data.type === 'join-response' && this.onJoinResponse) this.onJoinResponse(ev.data.payload)
+        if (ev.data) this.handlePacket(ev.data, true)
       }
+    }
+
+    // 2. Also open real cross-device WebRTC / PeerJS connection
+    if (clean) {
+      this.initPeer(clean)
+    }
+  }
+
+  private hostPeerId(cleanCode: string) {
+    return `superhero-city-room-${cleanCode.toLowerCase().replace(/[^a-z0-9-]/g, '')}`
+  }
+
+  private async initPeer(cleanCode: string) {
+    this.onStatus?.('connecting')
+    const PeerCtor = await loadPeerJS()
+    if (this.disposed || !PeerCtor) {
+      this.onStatus?.('local')
+      return
+    }
+
+    try {
+      const targetHostId = this.hostPeerId(cleanCode)
+      const peer = this.isHost
+        ? new PeerCtor(targetHostId, { debug: 0 })
+        : new PeerCtor(undefined, { debug: 0 })
+
+      this.peer = peer
+
+      peer.on('open', () => {
+        if (this.disposed) return
+        if (this.isHost) {
+          this.onStatus?.('live')
+        } else {
+          // Guest dials the host room directly over WebRTC
+          const conn = peer.connect(targetHostId, { reliable: true })
+          this.hostConn = conn
+          conn.on('open', () => {
+            if (this.disposed) return
+            this.onStatus?.('live')
+            this.flushPending()
+            conn.send({ type: 'sync-request' } satisfies ChannelPacket)
+          })
+          conn.on('data', (raw) => {
+            if (raw && typeof raw === 'object') {
+              this.handlePacket(raw as ChannelPacket, false)
+            }
+          })
+          conn.on('error', () => {
+            if (!this.disposed) this.onStatus?.('local')
+          })
+        }
+      })
+
+      peer.on('connection', (rawConn) => {
+        const conn = rawConn as PeerConn
+        this.guestConns.push(conn)
+        conn.on('data', (raw) => {
+          if (raw && typeof raw === 'object') {
+            const pkt = raw as ChannelPacket
+            this.handlePacket(pkt, false)
+            // Host relays chat & state to all other connected guests
+            if (this.isHost && (pkt.type === 'chat' || pkt.type === 'state')) {
+              this.guestConns.forEach((other) => {
+                if (other !== conn && other.open) other.send(pkt)
+              })
+            }
+          }
+        })
+        conn.on('close', () => {
+          this.guestConns = this.guestConns.filter((c) => c !== conn)
+        })
+      })
+
+      peer.on('error', () => {
+        if (!this.disposed) this.onStatus?.('local')
+      })
+    } catch {
+      this.onStatus?.('local')
+    }
+  }
+
+  private flushPending() {
+    while (this.pendingPackets.length > 0) {
+      const pkt = this.pendingPackets.shift()!
+      if (this.hostConn?.open) this.hostConn.send(pkt)
+    }
+  }
+
+  private handlePacket(pkt: ChannelPacket, _fromLocal: boolean) {
+    if (pkt.type === 'chat') this.onChat(pkt.payload)
+    if (pkt.type === 'state' && this.onState) this.onState(pkt.payload)
+    if (pkt.type === 'sync-request' && this.onSyncRequest) this.onSyncRequest()
+    if (pkt.type === 'join-request' && this.onJoinRequest) this.onJoinRequest(pkt.payload)
+    if (pkt.type === 'join-response' && this.onJoinResponse) this.onJoinResponse(pkt.payload)
+  }
+
+  private emit(pkt: ChannelPacket) {
+    // Send over same-browser BroadcastChannel
+    this.bc?.postMessage(pkt)
+
+    // Send over cross-device WebRTC / PeerJS
+    if (this.isHost) {
+      this.guestConns.forEach((c) => {
+        if (c.open) c.send(pkt)
+      })
+    } else if (this.hostConn?.open) {
+      this.hostConn.send(pkt)
+    } else {
+      this.pendingPackets.push(pkt)
     }
   }
 
   sendChat(msg: ChatMessage) {
-    this.bc?.postMessage({ type: 'chat', payload: msg } satisfies ChannelPacket)
+    this.emit({ type: 'chat', payload: msg })
   }
 
   broadcastState(state: GameState) {
-    this.bc?.postMessage({ type: 'state', payload: state } satisfies ChannelPacket)
+    this.emit({ type: 'state', payload: state })
   }
 
   requestSync() {
-    this.bc?.postMessage({ type: 'sync-request' } satisfies ChannelPacket)
+    this.emit({ type: 'sync-request' })
   }
 
   sendJoinRequest(payload: JoinRequestPayload) {
-    this.bc?.postMessage({ type: 'join-request', payload } satisfies ChannelPacket)
+    this.emit({ type: 'join-request', payload })
   }
 
   sendJoinResponse(payload: JoinResponsePayload) {
-    this.bc?.postMessage({ type: 'join-response', payload } satisfies ChannelPacket)
+    this.emit({ type: 'join-response', payload })
   }
 
   close() {
+    this.disposed = true
     this.bc?.close()
     this.bc = null
+    this.hostConn?.close()
+    this.hostConn = null
+    this.guestConns.forEach((c) => c.close())
+    this.guestConns = []
+    this.peer?.destroy()
+    this.peer = null
   }
 }

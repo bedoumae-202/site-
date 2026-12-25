@@ -66,6 +66,7 @@ export default function CharacterSelect({
   const [joinError, setJoinError] = useState<string | null>(null)
   const [joinStatus, setJoinStatus] = useState<'idle' | 'pending' | 'accepted' | 'rejected'>('idle')
   const [joinedFriends, setJoinedFriends] = useState<JoinRequestPayload[]>([])
+  const [connStatus, setConnStatus] = useState<'connecting' | 'live' | 'local'>('connecting')
   const [toast, setToast] = useState<string | null>(null)
   const guestIdRef = useRef(`g-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`)
   const lobbyChannelRef = useRef<RoomChannel | null>(null)
@@ -162,6 +163,8 @@ export default function CharacterSelect({
           )
         }
       },
+      !isGuestView,
+      (status) => setConnStatus(status),
     )
     lobbyChannelRef.current = ch
     return () => {
@@ -345,7 +348,17 @@ export default function CharacterSelect({
                 <div className="flex flex-wrap items-center gap-2 text-xs text-ivory-muted">
                   <span>{isGuestView ? (lang === 'ar' ? 'دخول غرفة خاصة' : 'Join Private Room') : t.roomReady}</span>
                   <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-semibold text-gold-light">
-                    {hasSupabaseConfig() ? t.supabaseLiveMode : t.supabaseLocalMode}
+                    {hasSupabaseConfig()
+                      ? t.supabaseLiveMode
+                      : connStatus === 'live'
+                        ? lang === 'ar'
+                          ? '● متصل أونلاين (P2P مباشر)'
+                          : '● Live Online (Direct P2P)'
+                        : connStatus === 'connecting'
+                          ? lang === 'ar'
+                            ? 'جاري الاتصال بالغرفة...'
+                            : 'Connecting to room...'
+                          : t.supabaseLocalMode}
                   </span>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-3">
